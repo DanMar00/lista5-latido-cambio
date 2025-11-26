@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista #5 - Latido por el Cambio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* ========== LOBBY PAGE ========== */
+        .lobby {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            transition: opacity 0.8s, visibility 0.8s;
+        }
+
+        .lobby.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .wave-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 25%, #43a047 50%, #66bb6a 75%, #81c784 100%);
+            overflow: hidden;
+        }
+
+        .wave {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z" fill="%2327ae60" fill-opacity="0.3"></path><path d="M0,0V15.81C13,36.92,27.64,56.86,47.69,72.05,99.41,111.27,165,111,224.58,91.58c31.15-10.15,60.09-26.07,89.67-39.8,40.92-19,84.73-46,130.83-49.67,36.26-2.85,70.9,9.42,98.6,31.56,31.77,25.39,62.32,62,103.63,73,40.44,10.79,81.35-6.69,119.13-24.28s75.16-39,116.92-43.05c59.73-5.85,113.28,22.88,168.9,38.84,30.2,8.66,59,6.17,87.09-7.5,22.43-10.89,48-26.93,60.65-49.24V0Z" fill="%2327ae60" fill-opacity="0.5"></path><path d="M0,0V5.63C149.93,59,314.09,71.32,475.83,42.57c43-7.64,84.23-20.12,127.61-26.46,59-8.63,112.48,12.24,165.56,35.4C827.93,77.22,886,95.24,951.2,90c86.53-7,172.46-45.71,248.8-84.81V0Z" fill="%2327ae60" fill-opacity="0.7"></path></svg>') repeat-x;
+            background-size: 50% 100%;
+            animation: wave 25s linear infinite;
+        }
+
+        .wave:nth-child(2) {
+            animation: wave 20s linear infinite reverse;
+            opacity: 0.5;
+        }
+
+        .wave:nth-child(3) {
+            animation: wave 30s linear infinite;
+            opacity: 0.3;
+        }
+
+        @keyframes wave {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        .lobby-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+        }
+
+        .glass-container {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 30px;
+            padding: 4rem 3rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .lobby-logo {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 2rem;
+            animation: pulse 2s infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lobby-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .lobby h1 {
+            color: white;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .lobby-slogan {
+            color: white;
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+            font-style: italic;
+            text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            padding: 1.2rem 3rem;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s;
+        }
+
+        .start-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+        }
+
+        /* ========== NAVIGATION ========== */
+        .logo-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            background-color: #1b5e20;
+            z-index: 999;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            
+        }
+
+        .logo-header img {
+            height: 60px;
+            width: auto;
+            object-fit: contain;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        nav {
+            position: fixed;
+            top: 80px;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 100%);
+            padding: 1rem 0;
+            z-index: 998;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        nav ul {
+            list-style: none;
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 0.7rem 1.5rem;
+            border-radius: 25px;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        nav a:hover, nav a.active {
+            background: white;
+            color: #1b5e20;
+            border-color: white;
+        }
+
+        /* ========== MAIN CONTENT ========== */
+        .main-content {
+            margin-top: 140px;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .main-content.visible {
+            opacity: 1;
+        }
+
+        section {
+            min-height: 100vh;
+            padding: 4rem 2rem;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 3rem;
+            color: #1b5e20;
+            margin-bottom: 3rem;
+            text-transform: uppercase;
+        }
+
+        /* ========== HOME PAGE (ZIG-ZAG) ========== */
+        .team-zigzag {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .team-member-row {
+            display: flex;
+            align-items: center;
+            gap: 3rem;
+            margin-bottom: 4rem;
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .team-member-row:nth-child(even) {
+            flex-direction: row-reverse;
+        }
+
+        .team-avatar {
+            min-width: 200px;
+            height: 200px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .team-info {
+            flex: 1;
+        }
+
+        .team-info h3 {
+            color: #1b5e20;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .team-info h4 {
+            color: #27ae60;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .team-info p {
+            color: #666;
+            line-height: 1.8;
+        }
+
+        /* ========== PROPUESTAS ========== */
+        .propuestas-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .propuesta-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #27ae60;
+            transition: transform 0.3s;
+        }
+
+        .propuesta-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .propuesta-card h3 {
+            color: #1b5e20;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .propuesta-card p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        /* ========== DISCURSO ========== */
+        .discurso-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 3rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            font-family: 'Times New Roman', Times, serif;
+            line-height: 1.5;
+        }
+
+        .discurso-container h2 {
+            color: #1b5e20;
+            margin-bottom: 2rem;
+        }
+
+        .discurso-container p {
+            color: #333;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .discurso-container ul {
+            text-align: center;
+            margin: 1.5rem 0;
+            padding-left: 2rem;
+        }
+
+        .discurso-container li {
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        /* ========== VIDEO ========== */
+        .video-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        audio {
+            margin-top: 1rem;
+            color: transparent;
+
+        }
+
+
+        .forest-frame {
+            position: relative;
+            padding: 3rem;
+            background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 100%);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .forest-frame::before,
+        .forest-frame::after {
+            content: '🌿';
+            position: absolute;
+            font-size: 3rem;
+            opacity: 0.6;
+        }
+
+        .forest-frame::before {
+            top: -1rem;
+            left: 1rem;
+        }
+
+        .forest-frame::after {
+            bottom: -1rem;
+            right: 1rem;
+        }
+
+        .vine-decoration {
+            position: absolute;
+            font-size: 2rem;
+            color: #27ae60;
+            opacity: 0.7;
+        }
+
+        .vine-top-left { top: 0.5rem; left: 0.5rem; }
+        .vine-top-right { top: 0.5rem; right: 0.5rem; }
+        .vine-bottom-left { bottom: 0.5rem; left: 0.5rem; }
+        .vine-bottom-right { bottom: 0.5rem; right: 0.5rem; }
+
+        .video-wrapper video {
+            max-width: 100%;
+        height: auto;
+        border: 2px solid #ccc;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+
+        /* ========== FOOTER ========== */
+        footer {
+            background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 100%);
+            color: white;
+            padding: 3rem 2rem;
+            text-align: center;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .footer-section h3 {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            color: #81c784;
+        }
+
+        .footer-section p {
+            margin: 0.5rem 0;
+            font-size: 1rem;
+        }
+
+        .footer-contact {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            padding-top: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .footer-bottom p {
+            margin: 0.3rem 0;
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 768px) {
+            .lobby h1 {
+                font-size: 2rem;
+            }
+
+            .team-member-row {
+                flex-direction: column !important;
+                text-align: center;
+            }
+
+            nav ul {
+                gap: 0.5rem;
+            }
+
+            nav a {
+                padding: 0.5rem 1rem;
+                font-size: 0.9rem;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .propuestas-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- LOBBY PAGE -->
+    <div class="lobby" id="lobby">
+        <div class="wave-background">
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+        </div>
+        <div class="lobby-content">
+            <div class="glass-container">
+                <div class="lobby-logo">
+                    <!-- REEMPLAZAR LOGO AQUÍ -->
+                    <img src="Logo lista B.jpg" alt="Logo Lista #5 - Latido por el Cambio">
+                </div>
+                <h1>Latido por el Cambio</h1>
+                <p class="lobby-slogan">Vota con el corazón, vota con confianza</p>
+                <button class="start-button" onclick="startExperience()">¡Empecemos!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGO HEADER -->
+    <div class="logo-header">
+        <!-- REEMPLAZAR LOGO AQUÍ -->
+        <img src="Logo lista B.jpg" alt="Logo Lista #5">
+    </div>
+
+    <!-- NAVIGATION -->
+    <nav>
+        <ul>
+            <li><a href="#home" onclick="setActive(this)">Conoce más</a></li>
+            <li><a href="#propuestas" onclick="setActive(this)">Propuestas</a></li>
+            <li><a href="#discurso" onclick="setActive(this)">Discurso</a></li>
+            <li><a href="#video" onclick="setActive(this)">Video</a></li>
+        </ul>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content" id="mainContent">
+        <!-- HOME PAGE -->
+        <section id="home">
+            <h2 class="section-title">Conoce más sobre...</h2>
+            <div class="team-zigzag">
+                <div class="team-member-row">
+                    <div class="team-avatar">🏛️</div>
+                    <div class="team-info">
+                        <h3>Ariel Amores</h3>
+                        <h4>Candidato a Alcalde del Cantón Salinas</h4>
+                        <p>Liderando la transformación de Salinas con compromiso, experiencia y visión de futuro. Trabajando por una ciudad más limpia, ordenada y próspera para todos.</p>
+                    </div>
+                </div>
+
+                <div class="team-member-row">
+                    <div class="team-avatar">⚖️</div>
+                    <div class="team-info">
+                        <h3>Kerly Pozo</h3>
+                        <h4>Concejo Municipal</h4>
+                        <p>Representando los intereses de la comunidad en el Concejo Municipal, impulsando políticas públicas inclusivas y transparentes que beneficien a todos los salinenses.</p>
+                    </div>
+                </div>
+
+                <div class="team-member-row">
+                    <div class="team-avatar">📋</div>
+                    <div class="team-info">
+                        <h3>Gabriel Tigrero</h3>
+                        <h4>Secretario Municipal</h4>
+                        <p>Garantizando la gestión eficiente y transparente de todos los procesos administrativos del municipio, facilitando la comunicación entre la ciudadanía y las autoridades.</p>
+                    </div>
+                </div>
+
+                <div class="team-member-row">
+                    <div class="team-avatar">⚙️</div>
+                    <div class="team-info">
+                        <h3>Brithany Aguilar</h3>
+                        <h4>Asesora Jurídica</h4>
+                        <p>Brindando asesoría legal especializada para asegurar que todas las acciones municipales se realicen dentro del marco legal, protegiendo los derechos de los ciudadanos.</p>
+                    </div>
+                </div>
+
+                <div class="team-member-row">
+                    <div class="team-avatar">🏗️</div>
+                    <div class="team-info">
+                        <h3>Benjamín Montenegro</h3>
+                        <h4>Director de Obras Públicas</h4>
+                        <p>Dirigiendo la planificación y ejecución de proyectos de infraestructura que mejorarán la calidad de vida de todos los habitantes del cantón Salinas.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROPUESTAS -->
+        <section id="propuestas">
+            <h2 class="section-title">Propuestas</h2>
+            <div class="propuestas-grid">
+                <div class="propuesta-card">
+                    <h3>Instalación de puntos de reciclaje</h3>
+                    <p>Implementación de contenedores estratégicos en puntos clave como Malecón de Salinas, San Lorenzo y demás,
+                        nos favorece pues combate de forma directa contra la contaminación en océanos, playas, alcantarillados y sitios que se encuentran 
+                        contaminados con residuos de las personas.   
+                    </p>
+                </div>
+
+                <div class="propuesta-card">
+                    <h3>Jornadas de limpieza comunitaria</h3>
+                    <p>Organización de jornadas de saneamiento en sectores comunitarios que no solo permiten mantener un ambiente pulcro y salubre, 
+                        sino que también busca mitigar el subempleo y desempleo por medio de una remuneración a aquellos que decidan participar de 
+                        esta actividad de forma voluntaria, similar al programa nacional de "Jóvenes en Acción".</p>
+                </div>
+
+                <div class="propuesta-card">
+                    <h3>Estrategias comunitarias en puntos críticos</h3>
+                    <p>Implementación de reportes barriales por medio de WhatsApp que permiten monitorear el avance y desarrollo de estos programas de 
+                        higiene o limpieza en las zonas más transcurridas y de mayor prioridad de las localidades. De la misma manera, se implementará
+                        Charlas comunitarias ya sea entre presidentes o líderes barriales para incentivar el apoyo al mantenimiento.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- DISCURSO -->
+        <section id="discurso">
+            <h2 class="section-title">Discurso Político</h2>
+            <div class="discurso-container">
+                <h2>Limpieza y Dignidad: El Primer Paso para Transformar Nuestro Cantón</h2>
+                
+                <p>Buenas tardes a todos. Hoy quiero hablar de un problema que afecta nuestra vida diaria y que ya no podemos seguir ignorando: la acumulación de basura y el mal manejo de desechos en nuestra comunidad el cantón salinas.</p>
+
+                <p>Este problema tiene causas claras:</p>
+                
+                <ul>
+                    <li>Un sistema de recolección que no funciona como debería</li>
+                    <li>Y también una baja educación ambiental que hace que muchas personas depositen la basura en cualquier lugar</li>
+                </ul>
+
+                <p>Las consecuencias ya las vemos: calles sucias, malos olores, plagas y riegos para la salud. Y además, la sensación de vivir en un lugar abandonado.</p>
+
+                <p>Esto tiene solución. Mejorando los horarios y rutas de recolección, e instalando contenedores en puntos clave y organizar jornadas de limpieza comunitaria en puntos mas recurrentes de la provincia.</p>
+
+                <p>Estoy en la capacidad que esta comunidad pueda cambiar para bien. Si trabajamos juntos y exigimos mejores servicios podemos recuperar el orden la salud y la dignidad de nuestro entorno.</p>
+
+                <p><strong>Muchas Gracias</strong></p>
+            </div>
+        </section>
+
+        <!-- VIDEO -->
+        <section id="video">
+            <h2 class="section-title">Video</h2>
+            <div class="video-container">
+                <div class="forest-frame">
+                    <span class="vine-decoration vine-top-left">🌿</span>
+                    <span class="vine-decoration vine-top-right">🍃</span>
+                    <span class="vine-decoration vine-bottom-left">🌱</span>
+                    <span class="vine-decoration vine-bottom-right">🌿</span>
+
+                    <div class="video-wrapper">
+                        <video controls width="100%">
+                            <source src="Latido2.0.mp4" type="video/mp4">
+                        </video>
+                    </div>
+
+                        <!-- <div class="video-wrapper">
+                            <iframe width="100%" height="450" 
+                                src="https://www.youtube.com/embed/5kQw5fcG9yU" 
+                                frameborder="0" 
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                allowfullscreen>
+                            </iframe>
+                        </div> -->
+                </div>
+            </div>
+        </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>📞 Contacto</h3>
+                <div class="footer-contact">
+                    <span>+593 964097087</span>
+                </div>
+            </div>
+            
+            <div class="footer-section">
+                <h3>💻 Desarrollo Web</h3>
+                <p>Editor de la página:</p>
+                <p><strong>Daniel Quintana</strong></p>
+            </div>
+            
+            <div class="footer-section">
+                <h3>🎓 Proyecto</h3>
+                <p><strong>Academic Project</strong></p>
+                <p>Lista #5 - Latido por el Cambio</p>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <p><strong>Vota con el corazón, vota con confianza</strong></p>
+            <p>&copy; 2025 Lista #5 - Latido por el Cambio. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <script>
+        function startExperience() {
+            document.getElementById('lobby').classList.add('hidden');
+            document.getElementById('mainContent').classList.add('visible');
+        }
+
+        function setActive(element) {
+            document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
